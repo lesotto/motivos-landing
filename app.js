@@ -39,7 +39,7 @@ document.querySelectorAll('video[autoplay]').forEach(v=>{v.muted=true;const p=v.
 const vio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(!v.autoplay&&v.paused)return;if(e.isIntersecting){if(v.dataset.user!=='paused'){const p=v.play();p&&p.catch(()=>{})}}else v.pause()}),{threshold:0.05});
 document.querySelectorAll('video[autoplay]').forEach(v=>vio.observe(v));
 const fv=$('#filmVid'),sb=$('#sound');
-if(fv&&sb)sb.addEventListener('click',()=>{if(fv.muted){fv.muted=false;fv.currentTime=0;fv.loop=false;fv.play();$('#soundTxt').textContent='Mute'}else{fv.muted=true;$('#soundTxt').textContent='Sound on'}});
+if(fv&&sb)sb.addEventListener('click',()=>{if(fv.muted){fv.muted=false;fv.loop=false;if(!document.querySelector('.chapters'))fv.currentTime=0;playSafe(fv);$('#soundTxt').textContent='Mute'}else{fv.muted=true;$('#soundTxt').textContent='Sound on'}});
 
 /* WORTH calculator */
 const ids=['iRO','iYes','iBuy','iG','iNew'];
@@ -53,7 +53,14 @@ if($('#iRO')){
 }
 
 /* walkthrough chapters */
-document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const v=$('#filmVid');if(!v)return;v.muted=false;v.loop=false;v.currentTime=+b.dataset.t;v.play();const st=$('#soundTxt');if(st)st.textContent='Mute';v.scrollIntoView({behavior:'smooth',block:'center'})}));
+const playSafe=v=>{const p=v.play();if(p)p.catch(()=>{v.muted=true;const st=$('#soundTxt');if(st)st.textContent='Sound on';v.play().catch(()=>{})})};
+const seekTo=(v,t)=>{const go=()=>{try{v.currentTime=t}catch(e){}
+  let tries=0;const chk=()=>{if(Math.abs(v.currentTime-t)>1.5&&tries++<4){try{v.currentTime=t}catch(e){}setTimeout(chk,400)}};setTimeout(chk,400)};
+ if(v.readyState>=1)go();else{v.preload='auto';v.addEventListener('loadedmetadata',go,{once:true});v.load()}};
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const v=$('#filmVid');if(!v)return;const t=+b.dataset.t;
+ v.dataset.user='';v.loop=false;v.muted=false;const st=$('#soundTxt');if(st)st.textContent='Mute';
+ document.querySelectorAll('[data-t]').forEach(c=>c.classList.toggle('on',c===b));
+ seekTo(v,t);playSafe(v);v.scrollIntoView({behavior:'smooth',block:'center'})}));
 const fv2=$('#filmVid'),chs=document.querySelectorAll('[data-t]');
 if(fv2&&chs.length)fv2.addEventListener('timeupdate',()=>{let k=0;chs.forEach((c,i)=>{if(fv2.currentTime>=+c.dataset.t-0.2)k=i});chs.forEach((c,i)=>c.classList.toggle('on',i===k))});
 })();
